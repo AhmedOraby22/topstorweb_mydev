@@ -16,6 +16,8 @@ import Dropdown from './Common/Dropdown';
 import Panel from './Common/Panel';
 import { validateUserName, validatePassword } from '../utils/userRules';
 import { ipError } from './Common/NetFields';
+import { ipCollision } from './Common/ipCheck';
+import { useCapacity } from './Common/Capacity';
 
 const AddUserForm = ({ pools, groups, users = [], onAdd, onUpload }) => {
     const fileRef = useRef(null);
@@ -38,7 +40,12 @@ const AddUserForm = ({ pools, groups, users = [], onAdd, onUpload }) => {
     // and nothing is sent while a rule is broken.
     const nameError = validateUserName(formData.User, users.map((user) => user.name));
     const passError = validatePassword(formData.UserPass);
-    const addressError = ipError(formData.HomeAddress);
+    // QX-016 step 5: a home address may not be the cluster's, a node's or another kind of volume's (the same rules as
+    // fapi is_unique_ip, ipCheck.js); the form says so under the field and keeps the button disabled
+    const { volumes: allVolumes, hosts: allHosts } = useCapacity(15000);
+    const homeOn = formData.UserVol && formData.UserVol !== 'NoHome';
+    const addressError = ipError(formData.HomeAddress)
+        || (homeOn ? ipCollision(formData.HomeAddress, { kind: 'HOME', domain: '' }, { hosts: allHosts, volumes: allVolumes }) : '');
     const canSubmit = !nameError && !passError && !addressError;
 
     // Import Template: pick a filled Template.xlsx and send it to the bulk upload
