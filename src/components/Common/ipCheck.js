@@ -10,6 +10,8 @@ export const volumeContext = (vol) => {
     const prot = String(vol.prot || '');
     if (prot.startsWith('CIFS_')) return { kind: 'CIFS', domain: prot.slice(5).toLowerCase() };
     if (prot.startsWith('CIFS')) return { kind: 'CIFS', domain: '' };
+    // a home folder is listed as HOME or HOMEE (its container is HOMEE-<ip>); homes may share one address
+    if (prot.startsWith('HOME')) return { kind: 'HOME', domain: '' };
     return { kind: prot, domain: '' };
 };
 
