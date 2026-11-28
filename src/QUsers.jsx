@@ -168,7 +168,9 @@ const QUsers = () => {
                 setUploadStatus(`${file.name} uploaded: adding users started. Each row is reported in System Logs.`);
                 setTimeout(() => setUploadStatus(''), 15000);
             } else {
-                setError(`${file.name} was not accepted: ${typeof res?.data === 'string' ? res.data : 'no users file'}`);
+                // the backend refuses a non-template or empty file with a message (QX-017 step 5)
+                const why = typeof res?.data === 'string' ? res.data : (res?.data?.message || 'no users file');
+                setError(`${file.name} was not accepted: ${why}`);
             }
             await loadData();
         } catch (err) {
