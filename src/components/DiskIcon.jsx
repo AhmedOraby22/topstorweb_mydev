@@ -86,7 +86,9 @@ const DiskIcon = ({
                             Offline
                         </button>
                     )}
-                    {!isOnline && (
+                    {/* an in-place replace works only for a disk that failed or was swapped (FAULTED/UNAVAIL/REMOVED);
+                        zfs refuses it for an OFFLINE disk (Dist14), so an offlined disk offers Online only */}
+                    {!isOnline && !String(status).includes('OFF') && (
                         <button
                             onClick={(e) => { e.stopPropagation(); onAction('replace'); }}
                             className="rounded-sm bg-warning-50 px-2 py-1 text-xs font-semibold uppercase tracking-wide text-warning-700 transition-colors hover:bg-warning-100"
