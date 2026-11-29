@@ -66,20 +66,34 @@ const DiskIcon = ({
                 </span>
             )}
 
+            {/* QX-035 step 6: the menu matches the disk state: an ONLINE disk can be taken offline, any other one
+                (OFFLINE, FAULTED, UNAVAIL ...) can be brought online or replaced in place */}
             {showActions && isSelected && (
                 <div className="absolute -bottom-11 left-1/2 z-20 flex -translate-x-1/2 gap-1 rounded-md border border-border bg-surface p-1 shadow-lg animate-in zoom-in-95 duration-75">
-                    <button
-                        onClick={(e) => { e.stopPropagation(); onAction('online'); }}
-                        className="rounded-sm bg-success-50 px-2 py-1 text-xs font-semibold uppercase tracking-wide text-success-700 transition-colors hover:bg-success-100"
-                    >
-                        Online
-                    </button>
-                    <button
-                        onClick={(e) => { e.stopPropagation(); onAction('offline'); }}
-                        className="rounded-sm bg-danger-50 px-2 py-1 text-xs font-semibold uppercase tracking-wide text-danger-700 transition-colors hover:bg-danger-100"
-                    >
-                        Offline
-                    </button>
+                    {!isOnline && (
+                        <button
+                            onClick={(e) => { e.stopPropagation(); onAction('online'); }}
+                            className="rounded-sm bg-success-50 px-2 py-1 text-xs font-semibold uppercase tracking-wide text-success-700 transition-colors hover:bg-success-100"
+                        >
+                            Online
+                        </button>
+                    )}
+                    {isOnline && (
+                        <button
+                            onClick={(e) => { e.stopPropagation(); onAction('offline'); }}
+                            className="rounded-sm bg-danger-50 px-2 py-1 text-xs font-semibold uppercase tracking-wide text-danger-700 transition-colors hover:bg-danger-100"
+                        >
+                            Offline
+                        </button>
+                    )}
+                    {!isOnline && (
+                        <button
+                            onClick={(e) => { e.stopPropagation(); onAction('replace'); }}
+                            className="rounded-sm bg-warning-50 px-2 py-1 text-xs font-semibold uppercase tracking-wide text-warning-700 transition-colors hover:bg-warning-100"
+                        >
+                            Replace
+                        </button>
+                    )}
                 </div>
             )}
         </div>
