@@ -41,7 +41,10 @@ const PoolCard = ({
                 balanced = ", missing disks";
                 break;
             }
-            if (raidData?.raidrank?.[0] < 0) {
+            // QX-032 step 4: a read cache (cache_<pool>, also log/spare) is one local disk by design (fixcachelocality
+            // keeps it on the owner), so it always ranks -1; only data raids decide "balanced"
+            const auxRaid = /^(cache|log|spare)_/.test(raidId);
+            if (!auxRaid && raidData?.raidrank?.[0] < 0) {
                 redundancyColor = "text-amber-500";
                 balanced = ", not balanced";
                 break;
