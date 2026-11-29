@@ -44,7 +44,14 @@ const PoolCard = ({
             // QX-032 step 4: a read cache (cache_<pool>, also log/spare) is one local disk by design (fixcachelocality
             // keeps it on the owner), so it always ranks -1; only data raids decide "balanced"
             const auxRaid = /^(cache|log|spare)_/.test(raidId);
-            if (!auxRaid && raidData?.raidrank?.[0] < 0) {
+            // QX-035 step 3: "balanced" was shown while the raid was DEGRADED (a disk just onlined, UNAVAIL or
+            // resilvering); a data raid counts as balanced only when it and all its disks are ONLINE and no resilver runs
+            const notHealthy = !auxRaid && raidData && (
+                (raidData.status && !String(raidData.status).includes('ONLINE')) ||
+                (raidData.silvering && raidData.silvering !== 'no') ||
+                (raidData.disklist || []).some(d => d?.status && !String(d.status).includes('ONLINE'))
+            );
+            if (notHealthy || (!auxRaid && raidData?.raidrank?.[0] < 0)) {
                 redundancyColor = "text-amber-500";
                 balanced = ", not balanced";
                 break;
