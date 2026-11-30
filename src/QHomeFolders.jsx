@@ -78,7 +78,7 @@ const QHomeFolders = () => {
                 Myname: 'mezo',
                 size: `${formData.size}G`,
                 owner: poolObj.owner,
-                active: 'Yes',
+                active: 'active',
             };
 
             await createVolume(payload);
