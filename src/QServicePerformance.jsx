@@ -66,6 +66,8 @@ const RQ = {
     l2: `node_zfs_arc_l2_size${NODE_ARC} / 1073741824`,
     hit: `100 * rate(node_zfs_arc_hits${NODE_ARC}[1m]) / (rate(node_zfs_arc_hits${NODE_ARC}[1m]) + rate(node_zfs_arc_misses${NODE_ARC}[1m]))`,
     memTotal: `node_memory_MemTotal_bytes${NODE} / 1073741824`,
+    // 'Heuristic Optimization' panel: average read latency (ms) of the block devices (iSCSI ZVOLs sit on them)
+    zlat: `1000 * sum by (instance) (rate(node_disk_read_time_seconds_total${NODE}[1m])) / sum by (instance) (rate(node_disk_reads_completed_total${NODE}[1m]))`,
 };
 const IQ = {
     pools: 'node_zfs_zpool_state{instance=~".*:9100"} == 1',
@@ -519,6 +521,20 @@ const QServicePerformance = () => {
                                     unit={(() => { const b = (data?.vols || []).find((v) => v.prot !== 'HOME'); return b ? `${fmt(b.bw, 1)} MB/s - ${fmt(b.io, 0)} IOPS` : ''; })()} icon={<HardDrive size={18} />} color="warning" />
                                 <MetricCard title="Home Folders (total)" value={fmt((data?.vols || []).find((v) => v.prot === 'HOME')?.bw ?? 0, 1)}
                                     unit={`MB/s - ${fmt((data?.vols || []).find((v) => v.prot === 'HOME')?.io ?? 0, 0)} IOPS - ${(data?.vols || []).find((v) => v.prot === 'HOME')?.count || 0} folders`} icon={<Users size={18} />} color="info" />
+                            </div>
+
+                            <div className="rounded-xl bg-gray-900 p-4 text-white shadow-sm" id="heuristics">
+                                <div className="mb-3 text-xs font-semibold uppercase tracking-wide text-gray-400">Heuristic Optimization</div>
+                                <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+                                    <div>
+                                        <div className="text-xs text-gray-400">ARC Size</div>
+                                        <div className="text-2xl font-bold" id="arcSizeValue">{fmt(lastOf(combine(s.arc || {}, 'sum')), 2)} <span className="text-sm font-normal text-gray-400">GB</span></div>
+                                    </div>
+                                    <div>
+                                        <div className="text-xs text-gray-400">iSCSI ZVOL Latency</div>
+                                        <div className="text-2xl font-bold" id="zvolLatencyValue">{fmt(lastOf(combine(s.zlat || {}, 'avg')), 2)} <span className="text-sm font-normal text-gray-400">ms (avg read)</span></div>
+                                    </div>
+                                </div>
                             </div>
 
                             <div className="grid grid-cols-1 gap-3 lg:grid-cols-2" id="volumecharts">
