@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Bell, ChevronRight, ClipboardList, Key, LogOut, Maximize2, Menu, X } from 'lucide-react';
 import { changePassword } from '../api/users';
 import { logout as apiLogout } from '../api/auth';
@@ -21,6 +21,32 @@ const SyncSign = ({ active, onClick, disabled, led, text }) => (
         <div id="syncStatus" className="whitespace-nowrap text-xs font-medium leading-tight text-gray-600">{text}</div>
     </button>
 );
+
+// the 'Active Pulse' badge: pulses green for 20 s after each successful notification poll (NotificationPoller
+// dispatches 'qs-pulse'), grey when polls stop
+const PulseBadge = () => {
+    const [live, setLive] = useState(false);
+    useEffect(() => {
+        let timer = null;
+        const onPulse = () => {
+            setLive(true);
+            clearTimeout(timer);
+            timer = setTimeout(() => setLive(false), 20000);
+        };
+        window.addEventListener('qs-pulse', onPulse);
+        return () => { window.removeEventListener('qs-pulse', onPulse); clearTimeout(timer); };
+    }, []);
+    return (
+        <span id="activePulse" title={live ? 'Live: receiving updates' : 'No recent updates'}
+            className={`hidden items-center gap-2 whitespace-nowrap rounded-full border border-border bg-surface-muted px-3 py-1.5 text-xs font-medium sm:flex ${live ? 'text-success-600' : 'text-gray-400'}`}>
+            <span className="relative flex h-2 w-2 flex-shrink-0">
+                {live && <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-success-500 opacity-75"></span>}
+                <span className={`relative inline-flex h-2 w-2 rounded-full ${live ? 'bg-success-500' : 'bg-gray-300'}`}></span>
+            </span>
+            Active Pulse
+        </span>
+    );
+};
 
 const Navbar = ({ sectionTitle }) => {
     const [notifOpen, setNotifOpen] = useState(false);
@@ -203,6 +229,8 @@ const Navbar = ({ sectionTitle }) => {
                         led={isSingle ? 'bg-brand-500' : isInSync ? 'bg-success-500' : 'bg-danger-500'}
                         text={syncStatus}
                     />
+
+                    <PulseBadge />
 
                     <div className="relative">
                         <button

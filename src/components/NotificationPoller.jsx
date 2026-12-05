@@ -124,6 +124,7 @@ const NotificationPoller = () => {
 
             if (pollCount.current++ % 3 === 0) await refreshActiveCount();
             if (notif.isinsync !== undefined) updateSyncStatus(notif.isinsync);
+            window.dispatchEvent(new Event('qs-pulse'));
             if (notif.requests) updateTasksTable(notif.requests);
 
             // Only show toast when a new notification arrives (dedup by time + msgcode)
