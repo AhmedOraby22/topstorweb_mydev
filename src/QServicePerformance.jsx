@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { Activity, AlertTriangle, CheckCircle, Cpu, Database, ExternalLink, FolderOpen, Gauge, HardDrive, Layers, MemoryStick, Share2, Users, Zap } from 'lucide-react';
-import { fetchPrometheusQuery, fetchPrometheusRange, fetchServiceSummary } from './api/performance';
+import { fetchPrometheusQuery, fetchPrometheusRange, fetchServiceSummary, pingHeartbeat } from './api/performance';
 import MetricCard from './components/MetricCard';
 import { fetchAllHostsInfo } from './api/nodes';
 import { fetchAllVolumesInfo } from './api/volumes';
@@ -353,6 +353,10 @@ const QServicePerformance = () => {
             if (isMounted.current) { summaryLoaded.current = true; setSummary(res.data); }
         }).catch(() => {});
 
+        // keep-alive for the performance feed: one heartbeat on open, then every 5 s while the page is open
+        pingHeartbeat();
+        const heartbeat = setInterval(() => { if (isMounted.current) pingHeartbeat(); }, 5000);
+
         const loadPartners = () => fetchAllHostsInfo().then(res => {
             if (isMounted.current && res.data) {
                 setPartnerStats(countNodes(res.data));
@@ -386,6 +390,7 @@ const QServicePerformance = () => {
             clearTimeout(timer.current);
             clearInterval(partnerInterval);
             clearInterval(volInterval);
+            clearInterval(heartbeat);
         };
     }, [loadData]);
 
