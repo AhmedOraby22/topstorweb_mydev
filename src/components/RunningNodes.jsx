@@ -142,6 +142,7 @@ const RunningNodes = ({ hosts, allHosts, selectedHostName, onSelect, onRefresh }
     const [isExpanded, setIsExpanded] = useState(true);
     // QC-FIX F-011b: true once the user typed in an NTP field for the node loaded in the form (reset on each load)
     const ntpTouched = useRef(false);
+    const dnsTouched = useRef(false);   // QC-FIX F-012: same for the DNS Server / Search fields
     const [availablePorts, setAvailablePorts] = useState([]);
     const [bondInfo, setBondInfo] = useState({ bNode: 'bond 1', bCluster: 'bond 2', bData: 'bond 3', bInternet: 'bond 4' });
 
@@ -360,6 +361,7 @@ const RunningNodes = ({ hosts, allHosts, selectedHostName, onSelect, onRefresh }
 
         setFormData(newFormData);
         ntpTouched.current = false;
+        dnsTouched.current = false;
         setAvailablePorts(parsedPorts);
         setHostConfig(JSON.parse(JSON.stringify(host)));
         // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -437,6 +439,7 @@ const RunningNodes = ({ hosts, allHosts, selectedHostName, onSelect, onRefresh }
         // QC-FIX F-011b: remember that the user edited an NTP field (empty NTP fields are the normal state: the current
         // server is only a placeholder), so only an edited-and-emptied field clears the server
         if (name === 'ntp' || name === 'ntpName') ntpTouched.current = true;
+        if (name === 'dnsname' || name === 'dnssearch') dnsTouched.current = true;   // QC-FIX F-012
         if (type === 'checkbox') {
             setFormData(prev => ({ ...prev, [name]: checked }));
         } else {
@@ -606,6 +609,15 @@ const RunningNodes = ({ hosts, allHosts, selectedHostName, onSelect, onRefresh }
         if (actDnssearch.length > 3 && !looksLikeMaskPlaceholder(actDnssearch) && actDnssearch !== (hostConfig.dnssearch || '')) {
             hostsubmit.dnssearch = actDnssearch;
             hostsubmit.dnsname = actDnsname;
+            tochange = 1;
+        }
+        // QC-FIX F-012 (test 673 QX-074): an edited-and-emptied DNS Server field while a cluster DNS is set = back to
+        // "not set" ('_1' for both; HostManualconfigDNS removes the dnsname/dnssearch records). An untouched empty field
+        // (the normal state: the current value is only a placeholder) changes nothing.
+        const dnsIsSet = hostConfig.dnsname && !['', '_1', '-1'].includes(String(hostConfig.dnsname));
+        if (dnsTouched.current && actDnsname.trim() === '' && actDnssearch.trim() === '' && dnsIsSet) {
+            hostsubmit.dnsname = '_1';
+            hostsubmit.dnssearch = '_1';
             tochange = 1;
         }
 
