@@ -574,6 +574,14 @@ const RunningNodes = ({ hosts, allHosts, selectedHostName, onSelect, onRefresh }
             hostsubmit.ntp = actNtpName;
             tochange = 1;
         }
+        // QC-FIX F-011 (test 672 QX-073 step 6): both NTP fields cleared while a server is set = back to "not set" ('_1',
+        // which hosts/config accepts and HostManualconfigNTP applies). Before, an empty field was never sent, so an NTP
+        // server could not be removed again from the form.
+        const ntpIsSet = hostConfig.ntp && !['', '_1', '-1'].includes(String(hostConfig.ntp));
+        if (actNtp.trim() === '' && actNtpName.trim() === '' && ntpIsSet) {
+            hostsubmit.ntp = '_1';
+            tochange = 1;
+        }
 
         // gateway
         if (actGw.length > 3 && !actGw.includes('_') && actGw !== hostConfig.gw) {
