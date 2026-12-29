@@ -140,6 +140,8 @@ const RunningNodes = ({ hosts, allHosts, selectedHostName, onSelect, onRefresh }
         configured: false
     });
     const [isExpanded, setIsExpanded] = useState(true);
+    // QC-FIX F-011b: true once the user typed in an NTP field for the node loaded in the form (reset on each load)
+    const ntpTouched = useRef(false);
     const [availablePorts, setAvailablePorts] = useState([]);
     const [bondInfo, setBondInfo] = useState({ bNode: 'bond 1', bCluster: 'bond 2', bData: 'bond 3', bInternet: 'bond 4' });
 
@@ -357,6 +359,7 @@ const RunningNodes = ({ hosts, allHosts, selectedHostName, onSelect, onRefresh }
         };
 
         setFormData(newFormData);
+        ntpTouched.current = false;
         setAvailablePorts(parsedPorts);
         setHostConfig(JSON.parse(JSON.stringify(host)));
         // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -431,6 +434,9 @@ const RunningNodes = ({ hosts, allHosts, selectedHostName, onSelect, onRefresh }
 
     const handleChange = (e) => {
         const { name, value, type, checked } = e.target;
+        // QC-FIX F-011b: remember that the user edited an NTP field (empty NTP fields are the normal state: the current
+        // server is only a placeholder), so only an edited-and-emptied field clears the server
+        if (name === 'ntp' || name === 'ntpName') ntpTouched.current = true;
         if (type === 'checkbox') {
             setFormData(prev => ({ ...prev, [name]: checked }));
         } else {
@@ -577,8 +583,10 @@ const RunningNodes = ({ hosts, allHosts, selectedHostName, onSelect, onRefresh }
         // QC-FIX F-011 (test 672 QX-073 step 6): both NTP fields cleared while a server is set = back to "not set" ('_1',
         // which hosts/config accepts and HostManualconfigNTP applies). Before, an empty field was never sent, so an NTP
         // server could not be removed again from the form.
+        // F-011b (test 672 re-run): only when the user edited an NTP field and left both empty; an untouched empty field
+        // (the normal state) keeps the server, e.g. on a time-zone-only change
         const ntpIsSet = hostConfig.ntp && !['', '_1', '-1'].includes(String(hostConfig.ntp));
-        if (actNtp.trim() === '' && actNtpName.trim() === '' && ntpIsSet) {
+        if (ntpTouched.current && actNtp.trim() === '' && actNtpName.trim() === '' && ntpIsSet) {
             hostsubmit.ntp = '_1';
             tochange = 1;
         }
