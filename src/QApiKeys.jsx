@@ -114,7 +114,7 @@ const QApiKeys = () => {
                     </div>
                     <a
                         href={API_GUIDE_URL}
-                        download="TopStor-API-USER-GUIDE.md"
+                        download="API-USER-GUIDE.md"
                         className="inline-flex flex-shrink-0 items-center gap-2 rounded-md border border-border bg-surface px-4 py-2 text-sm font-medium text-gray-700 transition-colors hover:border-brand-100 hover:text-brand-600"
                     >
                         <BookOpen size={15} />
