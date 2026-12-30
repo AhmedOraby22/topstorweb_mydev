@@ -4,6 +4,7 @@ import Button from './components/Common/Button';
 import Input from './components/Common/Input';
 import Dropdown from './components/Common/Dropdown';
 import { AlertTriangle, CheckCircle2, Globe, HandHelping, Hash, Key, KeyRound, PlusCircle, Shuffle, Trash2, Users } from 'lucide-react';
+import { ipError } from './components/Common/NetFields';
 import { ListSearch, filterRows, SortTh, useSort, sortRows, dateKey } from './components/Common/ListSearch';
 
 // Replication ports live in this window; the port field is a counter inside it.
@@ -66,8 +67,10 @@ const QPartners = () => {
     const portNumber = Number(formData.port);
     const portValid = Number.isInteger(portNumber) && portNumber >= PORT_MIN && portNumber <= PORT_MAX;
 
+    // test 694 step 4: an invalid address (10.11.11.300) or an empty one could be authorized
+    const addressValid = formData.address.trim() !== '' && ipError(formData.address, { allowHost: true }) === '';
     const canSubmit = (
-        (formData.address.length > 6 || formData.alias.length > 2) &&
+        addressValid &&
         formData.alias.length > 2 &&
         formData.ppass.length > 2 &&
         portValid
@@ -140,7 +143,7 @@ const QPartners = () => {
                 setPortError('Select another port');
                 setMessage({ text: 'Select another port', type: 'error' });
             } else {
-                setMessage({ text: 'Failed to add partner', type: 'error' });
+                setMessage({ text: reply ? 'Failed to add partner: ' + reply : 'Failed to add partner', type: 'error' });
             }
         } finally {
             setActionLoading(null);
