@@ -123,6 +123,12 @@ const QPartners = () => {
                 setMessage({ text: 'Select another port', type: 'error' });
                 return;
             }
+            // a refusal answered with HTTP 200 {response: 'error', message} is not a success either
+            if (res?.data?.response === 'error' || res?.data?.response === 'baduser') {
+                const why = res.data.message || res.data.response;
+                setMessage({ text: 'Failed to add partner: ' + why, type: 'error' });
+                return;
+            }
             setMessage({ text: 'Partner added successfully', type: 'success' });
             setFormData({
                 type: 'Sender',
