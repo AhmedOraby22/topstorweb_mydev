@@ -5,6 +5,7 @@ import Panel from './Common/Panel';
 import SubmitBar from './Common/SubmitBar';
 import { CurrentValue, OkButton, RevertButton, closeOnLeave } from './Common/PendingEdit';
 import { IpInput, SubnetInput, ipError, DEFAULT_SUBNET } from './Common/NetFields';
+import { ipCollision, volumeContext } from './Common/ipCheck';
 import { ListSearch, useRowFilter, SortTh, useSort, sortRows } from './Common/ListSearch';
 import { pickGroups } from './Common/groupPick';
 import { CapacityBar, EfficiencyCell, fmtNum, poolLabel, volumeNumbers } from './Common/Capacity';
@@ -39,7 +40,9 @@ const countPending = (pending) =>
     Object.values(pending).reduce((n, p) => n + (p.remove ? 1 : 0) + (p.address !== undefined ? 1 : 0) + (p.groups !== undefined ? 1 : 0) + (p.port !== undefined ? 1 : 0) + (p.initiators !== undefined ? 1 : 0), 0);
 
 // Address: text; a click turns it into an edit field (address + subnet) with the current value above it.
-const AddressCell = ({ vol, pend, onStage, onRevert }) => {
+// hosts/allVolumes (from useCapacity in the page): the same address rules as the create forms, so an edit to the address of
+// a node, the cluster or a volume of another kind is said in the row and never staged (test 706 step 5)
+const AddressCell = ({ vol, pend, onStage, onRevert, hosts = [], allVolumes = [] }) => {
     const address = volAddress(vol);
     const subnet = volSubnet(vol);
     const shownAddress = pend.address !== undefined ? pend.address : address;
@@ -49,12 +52,16 @@ const AddressCell = ({ vol, pend, onStage, onRevert }) => {
     const [draft, setDraft] = React.useState(shownAddress);
     const [draftSubnet, setDraftSubnet] = React.useState(shownSubnet);
     const locked = Boolean(pend.remove);
+    const others = React.useMemo(() => allVolumes.filter((v) => v.name !== vol.name), [allVolumes, vol.name]);
+    const collision = (ip) => (String(ip || '').trim() === address ? '' : ipCollision(ip, volumeContext(allVolumes.find((v) => v.name === vol.name) || vol), { hosts, volumes: others }));
+    const draftCollision = collision(draft);
 
     const start = () => { setDraft(shownAddress); setDraftSubnet(shownSubnet); setEditing(true); };
     const apply = (nextAddress, nextSubnet) => {
         const value = nextAddress.trim();
         if (value === address && String(nextSubnet) === subnet) onRevert(['address', 'subnet']);
-        else if (value !== '' && !ipError(value)) onStage({ address: value, subnet: String(nextSubnet) });
+        else if (value !== '' && !ipError(value) && !collision(value)) onStage({ address: value, subnet: String(nextSubnet) });
+        else onRevert(['address', 'subnet']);
     };
     const revert = () => { onRevert(['address', 'subnet']); setEditing(false); };
 
@@ -93,9 +100,10 @@ const AddressCell = ({ vol, pend, onStage, onRevert }) => {
                     onChange={(event) => { setDraftSubnet(event.target.value); apply(draft, event.target.value); }}
                     className="h-6 w-12 rounded border border-border bg-surface px-1 text-xs outline-none focus:border-brand-500"
                 />
-                <OkButton onClick={() => setEditing(false)} disabled={draft.trim() === '' || Boolean(ipError(draft))} />
+                <OkButton onClick={() => setEditing(false)} disabled={draft.trim() === '' || Boolean(ipError(draft)) || Boolean(draftCollision)} />
                 <RevertButton onClick={revert} />
             </div>
+            {draftCollision && !ipError(draft) ? <p role="alert" className="mt-0.5 max-w-[16rem] text-[11px] font-medium leading-tight text-danger-600">{draftCollision}</p> : null}
         </div>
     );
 };
@@ -305,7 +313,7 @@ const PlugButton = ({ vol, onActivate }) => {
     );
 };
 
-const ShareList = ({ volumes, groups = [], onSubmit, queueStatus, title, subtitle, count, emptyText, icon: Icon = HardDrive, showGroups = true, variant = 'share', onActivate }) => {
+const ShareList = ({ volumes, groups = [], onSubmit, queueStatus, title, subtitle, count, emptyText, icon: Icon = HardDrive, showGroups = true, variant = 'share', onActivate, hosts = [], allVolumes = [] }) => {
     const iscsi = variant === 'iscsi';
     const { query, setQuery, visible, filtering } = useRowFilter(volumes);
     const { sort, toggle } = useSort();
@@ -405,7 +413,7 @@ const ShareList = ({ volumes, groups = [], onSubmit, queueStatus, title, subtitl
                                     <td className="px-2.5 py-1">
                                         {iscsi
                                             ? <PortalCell vol={vol} pend={pend} onStage={(c) => stage(vol.name, c)} onRevert={(k) => unstage(vol.name, k)} />
-                                            : <AddressCell vol={vol} pend={pend} onStage={(c) => stage(vol.name, c)} onRevert={(k) => unstage(vol.name, k)} />}
+                                            : <AddressCell vol={vol} pend={pend} hosts={hosts} allVolumes={allVolumes} onStage={(c) => stage(vol.name, c)} onRevert={(k) => unstage(vol.name, k)} />}
                                     </td>
                                     {iscsi && (
                                         <td className="px-2.5 py-1">

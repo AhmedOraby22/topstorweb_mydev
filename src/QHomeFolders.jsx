@@ -243,6 +243,8 @@ const QHomeFolders = () => {
                         <div className="w-full">
                             <HomeFoldersList
                                 volumes={volumes}
+                                hosts={allHosts}
+                                allVolumes={allVolumes}
                                     onSubmit={handleSubmit}
                             />
                         </div>

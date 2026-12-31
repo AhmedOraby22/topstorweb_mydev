@@ -366,6 +366,8 @@ const QCifs = () => {
                             <div className="w-full">
                                 <CifsList
                                     volumes={volumes}
+                                    hosts={allHosts}
+                                    allVolumes={allVolumes}
                                     groups={groups}
                                     onSubmit={handleSubmit}
                                     onActivate={handleActivate}

@@ -285,6 +285,8 @@ const QNfs = () => {
                             <div className="w-full">
                                 <NfsList
                                     volumes={volumes}
+                                    hosts={allHosts}
+                                    allVolumes={allVolumes}
                                     groups={groups}
                                     onSubmit={handleSubmit}
                                     onActivate={handleActivate}
