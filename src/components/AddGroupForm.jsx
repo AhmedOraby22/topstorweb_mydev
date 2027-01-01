@@ -4,8 +4,9 @@ import Button from './Common/Button';
 import Input from './Common/Input';
 import Dropdown from './Common/Dropdown';
 import Panel from './Common/Panel';
+import { validateGroupName } from '../utils/userRules';
 
-const AddGroupForm = ({ users, onAdd }) => {
+const AddGroupForm = ({ users, onAdd, onReject }) => {
     const [formData, setFormData] = useState({
         Group: '',
         GroupUsers: []
@@ -23,6 +24,12 @@ const AddGroupForm = ({ users, onAdd }) => {
     const handleSubmit = async (e) => {
         e.preventDefault();
         if (busyRef.current) return;
+        // F-065: the rule is checked here; a name that breaks it is not sent, the page says why
+        const why = validateGroupName(formData.Group);
+        if (why) {
+            if (onReject) onReject(formData.Group, why);
+            return;
+        }
         busyRef.current = true;
         setBusy(true);
         const data = {

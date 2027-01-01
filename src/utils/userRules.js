@@ -28,6 +28,20 @@ export const validateUserName = (name, existingNames = []) => {
     return '';
 };
 
+// test 2960 QX-355 (F-065): the rule of a new group is the user name rule (TopStor fapi param_guard, F-064); blanks are
+// taken out first, as the API does ('q353 b' is stored as q353b).  No reserved list here: the backend decides that.
+export const validateGroupName = (name, existingNames = []) => {
+    const value = String(name ?? '').replace(/ /g, '');
+    if (value === '') return 'Enter a group name.';
+    if (value.length < USER_NAME_MIN) return `The group name needs at least ${USER_NAME_MIN} characters.`;
+    if (value.length > USER_NAME_MAX) return `The group name can have ${USER_NAME_MAX} characters at most.`;
+    if (!/^[A-Za-z][A-Za-z0-9-]*$/.test(value)) {
+        return 'Use letters, digits and - only, starting with a letter (no blanks, no underscore).';
+    }
+    if (existingNames.includes(value)) return 'A group with this name already exists.';
+    return '';
+};
+
 export const validatePassword = (password) => {
     const value = password ?? '';
     if (value === '') return 'Enter a password.';

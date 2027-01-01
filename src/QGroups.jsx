@@ -45,12 +45,20 @@ const QGroups = () => {
         };
     }, [loadData]);
 
+    // F-065 (test 2960): a refused group is reported on the error line ('Group X was not created: ...'), by the form's own
+    // check (no request sent) or by the server; a group made clears the line
+    const handleRejectGroup = (name, why) => {
+        setError(`Group ${name} was not created: ${why}`);
+    };
     const handleAddGroup = async (groupData) => {
         try {
             await addGroup(groupData);
+            setError(null);
             await loadData();
         } catch (e) {
             console.error("Add group failed", e);
+            const why = e?.response?.data?.message || 'the server refused it';
+            setError(`Group ${groupData.name} was not created: ${why}.`);
         }
     };
 
@@ -120,6 +128,7 @@ const QGroups = () => {
                             <AddGroupForm
                                 users={users}
                                 onAdd={handleAddGroup}
+                                onReject={handleRejectGroup}
                             />
 
                             <GroupList
