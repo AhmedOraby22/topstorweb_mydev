@@ -109,8 +109,18 @@ const AddressCell = ({ vol, pend, onStage, onRevert, hosts = [], allVolumes = []
 };
 
 // Groups: the same field as in the users list (a compact multi select that is always there)
-const GroupsCell = ({ vol, groups, pend, onStage, onRevert }) => {
+// test 3033 QX-462 (F-104): a home's own access is its user's name, not a listed group: the owner (Home Folders list) and any
+// stored name that is not a group are offered too, so the current value shows and can be chosen again after a change
+const GroupsCell = ({ vol, groups, pend, onStage, onRevert, homeOwner = false }) => {
     const original = React.useMemo(() => volGroupIds(vol, groups), [vol, groups]);
+    const options = React.useMemo(() => {
+        const opts = groups.map((group) => ({ value: String(group.id), label: group.text }));
+        const extra = [...(homeOwner ? [String(vol.name || '').split('_')[0]] : []), ...original];
+        extra.forEach((name) => {
+            if (name && !opts.some((o) => o.value === name || o.label === name)) opts.push({ value: name, label: name });
+        });
+        return opts;
+    }, [groups, original, homeOwner, vol.name]);
     const shown = pend.groupIds !== undefined ? pend.groupIds : original;
     const removed = Boolean(pend.remove);
     const domain = vol.type === 'DOMAIN';
@@ -137,7 +147,7 @@ const GroupsCell = ({ vol, groups, pend, onStage, onRevert }) => {
                     <Dropdown
                         compact
                         isMulti
-                        options={groups.map((group) => ({ value: String(group.id), label: group.text }))}
+                        options={options}
                         value={shown}
                         onChange={change}
                         disabled={removed}
@@ -313,7 +323,7 @@ const PlugButton = ({ vol, onActivate }) => {
     );
 };
 
-const ShareList = ({ volumes, groups = [], onSubmit, queueStatus, title, subtitle, count, emptyText, icon: Icon = HardDrive, showGroups = true, variant = 'share', onActivate, hosts = [], allVolumes = [] }) => {
+const ShareList = ({ volumes, groups = [], onSubmit, queueStatus, title, subtitle, count, emptyText, icon: Icon = HardDrive, showGroups = true, homeOwner = false, variant = 'share', onActivate, hosts = [], allVolumes = [] }) => {
     const iscsi = variant === 'iscsi';
     const { query, setQuery, visible, filtering } = useRowFilter(volumes);
     const { sort, toggle } = useSort();
@@ -422,7 +432,7 @@ const ShareList = ({ volumes, groups = [], onSubmit, queueStatus, title, subtitl
                                     )}
                                     {showGroups && (
                                         <td className="px-2.5 py-1">
-                                            <GroupsCell vol={vol} groups={groups} pend={pend} onStage={(c) => stage(vol.name, c)} onRevert={(k) => unstage(vol.name, k)} />
+                                            <GroupsCell vol={vol} groups={groups} pend={pend} onStage={(c) => stage(vol.name, c)} onRevert={(k) => unstage(vol.name, k)} homeOwner={homeOwner} />
                                         </td>
                                     )}
                                     <td className="whitespace-nowrap px-2.5 py-1 text-right">
