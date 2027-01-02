@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { AlertCircle, Plus, RefreshCw } from 'lucide-react';
-import { fetchVolumesInfo, fetchUserList, createVolume, updateVolume, deleteVolume, fetchVolumeStats } from './api/volumes';
+import { fetchVolumesInfo, fetchUserList, fetchGroupList, createVolume, updateVolume, deleteVolume, fetchVolumeStats } from './api/volumes';
 import { fetchPoolsInfo } from './api/pools';
 import Button from './components/Common/Button';
 import Input from './components/Common/Input';
@@ -12,6 +12,8 @@ import { PoolCapacityPanel, ProvisionHint, EfficiencyOptions, useCapacity } from
 
 const QHomeFolders = () => {
     const [volumes, setVolumes] = useState([]);
+    // test 3027 QX-453 (F-100): the groups of a home can be edited in the list (the list needs the group names)
+    const [groups, setGroups] = useState([]);
     const [pools, setPools] = useState([]);
     const [users, setUsers] = useState([]);
     const [stats, setStats] = useState(null);
@@ -35,12 +37,14 @@ const QHomeFolders = () => {
 
     const loadData = useCallback(async () => {
         try {
-            const [volsRes, poolsRes, usersRes, statsRes] = await Promise.all([
+            const [volsRes, poolsRes, usersRes, statsRes, groupsRes] = await Promise.all([
                 fetchVolumesInfo('HOME'),
                 fetchPoolsInfo(),
                 fetchUserList(),
-                fetchVolumeStats().catch(() => ({ data: {} }))
+                fetchVolumeStats().catch(() => ({ data: {} })),
+                fetchGroupList().catch(() => ({ data: {} }))
             ]);
+            setGroups((groupsRes.data && groupsRes.data.results) || []);
 
             setVolumes(volsRes.data.allvolumes || []);
             setPools(poolsRes.data.results || []);
@@ -243,6 +247,7 @@ const QHomeFolders = () => {
                         <div className="w-full">
                             <HomeFoldersList
                                 volumes={volumes}
+                                groups={groups}
                                 hosts={allHosts}
                                 allVolumes={allVolumes}
                                     onSubmit={handleSubmit}
