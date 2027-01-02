@@ -45,16 +45,22 @@ const QUpdates = () => {
         return () => clearInterval(interval);
     }, [loadVersions]);
 
+    // test 3009 QX-431 (F-083): the cluster's refusal (noprivilege, invalidsource ...) is shown, never a false success
+    const refusal = (d) => (d && (d.error || d.response === 'error' || d.response === 'duplicate') ? String(d.error || d.message || d.response) : '');
+
     const handleUpdate = async () => {
         if (!selectedVersion) return;
         if (!window.confirm(`Are you sure you want to update to ${selectedVersion}? System may restart.`)) return;
 
         setActionLoading('update');
         try {
-            await applySoftwareUpdate(selectedVersion);
-            setMessage({ type: 'success', text: `Update to ${selectedVersion} initiated successfully.` });
+            const res = await applySoftwareUpdate(selectedVersion);
+            const why = refusal(res && res.data);
+            if (why) setMessage({ type: 'error', text: `Update refused: ${why}` });
+            else setMessage({ type: 'success', text: `Update to ${selectedVersion} initiated successfully.` });
         } catch (err) {
-            setMessage({ type: 'error', text: 'Failed to initiate update process.' });
+            const why = refusal(err && err.response && err.response.data);
+            setMessage({ type: 'error', text: why ? `Update refused: ${why}` : 'Failed to initiate update process.' });
         } finally {
             setActionLoading(null);
         }
@@ -66,11 +72,17 @@ const QUpdates = () => {
 
         setActionLoading('download');
         try {
-            await downloadSoftware({ method: downloadMethod, path: downloadPath });
-            setMessage({ type: 'success', text: 'Download process started.' });
-            setDownloadPath('');
+            const res = await downloadSoftware({ method: downloadMethod, path: downloadPath });
+            const why = refusal(res && res.data);
+            if (why) {
+                setMessage({ type: 'error', text: `Download refused: ${why}` });
+            } else {
+                setMessage({ type: 'success', text: 'Download process started.' });
+                setDownloadPath('');
+            }
         } catch (err) {
-            setMessage({ type: 'error', text: 'Failed to start download.' });
+            const why = refusal(err && err.response && err.response.data);
+            setMessage({ type: 'error', text: why ? `Download refused: ${why}` : 'Failed to start download.' });
         } finally {
             setActionLoading(null);
         }
